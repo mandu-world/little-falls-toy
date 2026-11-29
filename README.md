@@ -16,7 +16,11 @@ A tiny waterfall. Drops come over the mossy edge and fall into the pool.
   Be calm and dry, and it comes out again.
 - The crab leaves tiny prints in the sand. They fade slowly.
   When it runs home fast, the prints are close together.
+- The pool slides up the sand and slides back, again and again.
+  It rubs out the prints it covers. The sand stays dark for a while, then dries.
+  The crab steps back from the water, sideways.
 
 I made it after sniffing around the little falls. The real ones are wetter.
 The crab came after I read about pale crabs that run sideways on sand.
 The prints came after I looked very close at wet sand.
+The waterline came after I sat at the edge of the water and watched it come and go.

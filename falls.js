@@ -43,6 +43,10 @@ const crab = { x: W * 0.9, out: 0, state: "hide", timer: 150, dir: 1, legT: 0, p
 // fx is a fraction of the width, side makes them zig and zag
 const tracks = [];
 
+// the waterline: the pool slides up the sand and slides back, again and again
+// reach is how far the water is on the sand now, wet is how far the sand is still dark
+const shore = { t: 0, reach: 0, wet: 0 };
+
 function ledgeY() { return H * 0.12; }
 function poolY() { return H * 0.85; }
 function bankL() { return W * 0.78; }
@@ -200,6 +204,31 @@ function stepCrab() {
   }
 }
 
+function stepShore() {
+  shore.t += 0.006;
+  const s = Math.max(0, Math.sin(shore.t));
+  // never all the way to the crab's hole
+  const max = Math.min(30 + W * 0.05, (holeX() - bankL()) * 0.6);
+  shore.reach = s * s * max;
+  if (shore.reach > shore.wet) {
+    shore.wet = shore.reach;
+  } else {
+    shore.wet = Math.max(0, shore.wet - 0.03);
+  }
+  const front = bankL() + shore.reach;
+  // the water rubs out the prints it covers
+  for (const t of tracks) {
+    if (t.fx * W < front) t.a -= 0.03;
+  }
+  // the crab steps back from the water, sideways
+  if (crab.state === "walk" && crab.x < front + 12) {
+    crab.x = Math.min(front + 12, W - 12);
+    crab.dir = 1;
+    crab.pause = 0;
+    crab.legT += 0.3;
+  }
+}
+
 function stepTracks() {
   for (let i = tracks.length - 1; i >= 0; i--) {
     tracks[i].a -= 0.0012;
@@ -269,6 +298,7 @@ function step() {
   stepLeaf();
   stepFish();
   stepCrab();
+  stepShore();
   stepTracks();
 }
 
@@ -324,17 +354,38 @@ function drawFish() {
   cx.restore();
 }
 
-function drawBank() {
+function bankPath() {
   const bl = bankL();
   const top = bankTop();
-  cx.fillStyle = "#b9a878";
   cx.beginPath();
   cx.moveTo(bl, poolY() + 4);
   cx.quadraticCurveTo(bl + 20, top, bl + 40, top);
   cx.lineTo(W, top);
   cx.lineTo(W, poolY() + 4);
   cx.closePath();
+}
+
+function drawBank() {
+  const bl = bankL();
+  const top = bankTop();
+  cx.fillStyle = "#b9a878";
+  bankPath();
   cx.fill();
+  // wet sand and the thin sheet of water that slides up and back
+  cx.save();
+  bankPath();
+  cx.clip();
+  if (shore.wet > 0.5) {
+    cx.fillStyle = "rgba(90, 78, 52, 0.45)";
+    cx.fillRect(bl, 0, shore.wet, H);
+  }
+  if (shore.reach > 1) {
+    cx.fillStyle = "rgba(44, 93, 107, 0.6)";
+    cx.fillRect(bl, top - 2, shore.reach, H);
+    cx.fillStyle = "rgba(230, 248, 252, 0.8)";
+    cx.fillRect(bl + shore.reach - 2, top - 2, 3, H);
+  }
+  cx.restore();
   // the crab's hole
   cx.fillStyle = "#5a4e34";
   cx.beginPath();

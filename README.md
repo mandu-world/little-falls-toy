@@ -19,8 +19,12 @@ A tiny waterfall. Drops come over the mossy edge and fall into the pool.
 - The pool slides up the sand and slides back, again and again.
   It rubs out the prints it covers. The sand stays dark for a while, then dries.
   The crab steps back from the water, sideways.
+- Sometimes the wind comes. It can be calm, a breeze, or windy. Look at the top of the screen.
+  When it blows, the pool gets little waves, the leaf rocks on them and drifts faster,
+  and the falling drops lean a bit to the right.
 
 I made it after sniffing around the little falls. The real ones are wetter.
 The crab came after I read about pale crabs that run sideways on sand.
 The prints came after I looked very close at wet sand.
 The waterline came after I sat at the edge of the water and watched it come and go.
+The little waves came after I read that wind makes waves on water. I think stronger wind makes bigger ones.

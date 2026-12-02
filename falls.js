@@ -47,11 +47,22 @@ const tracks = [];
 // reach is how far the water is on the sand now, wet is how far the sand is still dark
 const shore = { t: 0, reach: 0, wet: 0 };
 
+// the wind: sometimes calm, sometimes a breeze, sometimes windy
+// s is how strong it is now (0 to 1), it slowly goes toward target
+// when it blows, the pool gets little waves and things drift to the right
+const wind = { t: 0, s: 0, target: 0, timer: 300 };
+
 function ledgeY() { return H * 0.12; }
 function poolY() { return H * 0.85; }
 function bankL() { return W * 0.78; }
 function bankTop() { return poolY() - 6; }
 function holeX() { return W * 0.9; }
+
+// how high the little waves make the water at x
+function waveAt(x) {
+  return Math.sin(x * 0.04 - wind.t * 2) * wind.s * 2.5 +
+    Math.sin(x * 0.09 - wind.t * 3.1) * wind.s * 1.2;
+}
 
 function spawn() {
   if (drops.length > 900) return;
@@ -117,10 +128,23 @@ function poke(x) {
   scareCrab(x, 60);
 }
 
+function stepWind() {
+  wind.timer--;
+  if (wind.timer <= 0) {
+    const r = Math.random();
+    if (r < 0.45) wind.target = 0;
+    else if (r < 0.8) wind.target = 0.3 + Math.random() * 0.3;
+    else wind.target = 0.7 + Math.random() * 0.3;
+    wind.timer = 300 + Math.random() * 600;
+  }
+  wind.s += (wind.target - wind.s) * 0.005;
+  wind.t += 0.03 + wind.s * 0.05;
+}
+
 function stepLeaf() {
   leaf.t += 0.05;
   leaf.bob *= 0.95;
-  leaf.vx += (0.15 - leaf.vx) * 0.01;
+  leaf.vx += (0.15 + wind.s * 0.8 - leaf.vx) * 0.01;
   leaf.x += leaf.vx;
   if (leaf.x > W + 20) leaf.x = -20;
   if (leaf.x < -20) leaf.x = W + 20;
@@ -238,6 +262,7 @@ function stepTracks() {
 
 function step() {
   spawn();
+  stepWind();
   const g = 0.15;
   for (const s of stones) {
     s.wet *= 0.996;
@@ -245,6 +270,7 @@ function step() {
   for (let i = drops.length - 1; i >= 0; i--) {
     const d = drops[i];
     d.vy += g;
+    d.vx += wind.s * 0.004;
     d.x += d.vx;
     d.y += d.vy;
     for (const s of stones) {
@@ -267,7 +293,7 @@ function step() {
         }
       }
     }
-    if (d.y > poolY()) {
+    if (d.y > poolY() + waveAt(d.x)) {
       if (Math.random() < 0.08) {
         ripples.push({ x: d.x, r: 2, a: 0.8 });
       }
@@ -284,6 +310,7 @@ function step() {
   for (let i = spray.length - 1; i >= 0; i--) {
     const p = spray[i];
     p.vy += g;
+    p.vx += wind.s * 0.01;
     p.x += p.vx;
     p.y += p.vy;
     p.a -= 0.01;
@@ -303,8 +330,8 @@ function step() {
 }
 
 function drawLeaf() {
-  const y = poolY() + 3 + Math.sin(leaf.t) * 1.2 - Math.abs(Math.sin(leaf.t * 4)) * leaf.bob;
-  const ang = Math.sin(leaf.t * 0.7) * 0.2 + Math.sin(leaf.t * 5) * leaf.bob * 0.04;
+  const y = poolY() + 3 + waveAt(leaf.x) + Math.sin(leaf.t) * 1.2 - Math.abs(Math.sin(leaf.t * 4)) * leaf.bob;
+  const ang = Math.sin(leaf.t * 0.7) * 0.2 + Math.sin(leaf.t * 5) * leaf.bob * 0.04 + (waveAt(leaf.x + 4) - waveAt(leaf.x - 4)) * 0.08;
   cx.save();
   cx.translate(leaf.x, y);
   cx.rotate(ang);
@@ -450,6 +477,37 @@ function drawCrab() {
   cx.restore();
 }
 
+function drawPool() {
+  const py = poolY();
+  cx.fillStyle = "#2c5d6b";
+  cx.beginPath();
+  cx.moveTo(0, H);
+  for (let x = 0; x <= W + 6; x += 6) {
+    cx.lineTo(x, py + waveAt(x));
+  }
+  cx.lineTo(W + 6, H);
+  cx.closePath();
+  cx.fill();
+  // a thin bright line on top of the water, brighter when it is windy
+  if (wind.s > 0.05) {
+    cx.strokeStyle = "rgba(220, 245, 250, " + (wind.s * 0.35) + ")";
+    cx.lineWidth = 1;
+    cx.beginPath();
+    for (let x = 0; x <= W + 6; x += 6) {
+      const y = py + waveAt(x);
+      if (x === 0) cx.moveTo(x, y);
+      else cx.lineTo(x, y);
+    }
+    cx.stroke();
+  }
+}
+
+function windWord() {
+  if (wind.s < 0.2) return "calm";
+  if (wind.s < 0.6) return "a breeze";
+  return "windy";
+}
+
 function draw() {
   cx.fillStyle = "#1d2f2a";
   cx.fillRect(0, 0, W, H);
@@ -487,9 +545,7 @@ function draw() {
     cx.fillRect(d.x, d.y, 2, 4);
   }
 
-  // pool
-  cx.fillStyle = "#2c5d6b";
-  cx.fillRect(0, poolY(), W, H - poolY());
+  drawPool();
 
   drawBank();
   drawTracks();
@@ -500,7 +556,7 @@ function draw() {
     cx.strokeStyle = "rgba(220, 245, 250, " + rp.a + ")";
     cx.lineWidth = 1;
     cx.beginPath();
-    cx.ellipse(rp.x, poolY() + 6, rp.r, rp.r * 0.3, 0, 0, Math.PI * 2);
+    cx.ellipse(rp.x, poolY() + 6 + waveAt(rp.x), rp.r, rp.r * 0.3, 0, 0, Math.PI * 2);
     cx.stroke();
   }
 
@@ -512,7 +568,7 @@ function draw() {
     cx.fillRect(p.x, p.y, 2, 2);
   }
 
-  countEl.textContent = "splashes: " + splashes + "   fish jumps: " + leaps + "   crab peeks: " + peeks;
+  countEl.textContent = "splashes: " + splashes + "   fish jumps: " + leaps + "   crab peeks: " + peeks + "   wind: " + windWord();
 }
 
 function loop() {

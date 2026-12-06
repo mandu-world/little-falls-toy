@@ -52,11 +52,21 @@ const shore = { t: 0, reach: 0, wet: 0 };
 // when it blows, the pool gets little waves and things drift to the right
 const wind = { t: 0, s: 0, target: 0, timer: 300 };
 
+// an old stump on the mossy edge, on the left
+// ants live inside; they come out by a little door at the bottom
+// they walk on the moss, and go home when it is windy or when you tap the stump
+const ants = [];
+for (let i = 0; i < 6; i++) {
+  ants.push({ x: 0, dir: 1, inside: true, timer: 60 + i * 90, legT: 0, home: false, fast: false, sp: 0.5 });
+}
+
 function ledgeY() { return H * 0.12; }
 function poolY() { return H * 0.85; }
 function bankL() { return W * 0.78; }
 function bankTop() { return poolY() - 6; }
 function holeX() { return W * 0.9; }
+function stumpX() { return W * 0.22; }
+function stumpTop() { return ledgeY() - 8 - 26; }
 
 // how high the little waves make the water at x
 function waveAt(x) {
@@ -260,6 +270,48 @@ function stepTracks() {
   }
 }
 
+function stepAnts() {
+  const sx = stumpX();
+  const lo = W * 0.03;
+  const hi = W * 0.42;
+  for (const a of ants) {
+    if (a.inside) {
+      a.x = sx;
+      // nobody comes out when it is windy
+      if (wind.s < 0.6) a.timer--;
+      if (a.timer <= 0) {
+        a.inside = false;
+        a.home = false;
+        a.fast = false;
+        a.dir = Math.random() < 0.5 ? -1 : 1;
+        a.timer = 200 + Math.random() * 500;
+        a.sp = 0.4 + Math.random() * 0.3;
+      }
+      continue;
+    }
+    a.legT += a.fast ? 0.9 : 0.5;
+    if (wind.s > 0.6) a.home = true;
+    if (!a.home) {
+      a.x += a.dir * a.sp;
+      if (Math.random() < 0.01) a.dir = -a.dir;
+      if (a.x < lo) { a.x = lo; a.dir = 1; }
+      if (a.x > hi) { a.x = hi; a.dir = -1; }
+      a.timer--;
+      if (a.timer <= 0) a.home = true;
+    } else {
+      const v = a.fast ? 1.6 : 0.9;
+      if (Math.abs(a.x - sx) <= v) {
+        a.inside = true;
+        a.fast = false;
+        a.timer = 150 + Math.random() * 400;
+      } else {
+        a.dir = a.x < sx ? 1 : -1;
+        a.x += a.dir * v;
+      }
+    }
+  }
+}
+
 function step() {
   spawn();
   stepWind();
@@ -327,6 +379,79 @@ function step() {
   stepCrab();
   stepShore();
   stepTracks();
+  stepAnts();
+}
+
+function drawStump() {
+  const sx = stumpX();
+  const top = stumpTop();
+  const base = ledgeY() - 8;
+  // little roots
+  cx.fillStyle = "#5a4129";
+  cx.beginPath();
+  cx.moveTo(sx - 22, base - 8);
+  cx.lineTo(sx - 32, base + 1);
+  cx.lineTo(sx - 18, base + 1);
+  cx.closePath();
+  cx.fill();
+  cx.beginPath();
+  cx.moveTo(sx + 22, base - 8);
+  cx.lineTo(sx + 30, base + 1);
+  cx.lineTo(sx + 18, base + 1);
+  cx.closePath();
+  cx.fill();
+  // the trunk
+  cx.fillStyle = "#6b4f33";
+  cx.fillRect(sx - 22, top, 44, base - top + 2);
+  // bark lines
+  cx.strokeStyle = "#55402a";
+  cx.lineWidth = 1;
+  cx.beginPath();
+  cx.moveTo(sx - 12, top + 4);
+  cx.lineTo(sx - 13, base - 2);
+  cx.moveTo(sx + 10, top + 5);
+  cx.lineTo(sx + 12, base - 4);
+  cx.stroke();
+  // the top, with rings
+  cx.fillStyle = "#a8845a";
+  cx.beginPath();
+  cx.ellipse(sx, top, 22, 5, 0, 0, Math.PI * 2);
+  cx.fill();
+  cx.strokeStyle = "#7a5a3a";
+  cx.beginPath();
+  cx.ellipse(sx, top, 14, 3.2, 0, 0, Math.PI * 2);
+  cx.stroke();
+  cx.beginPath();
+  cx.ellipse(sx, top, 7, 1.6, 0, 0, Math.PI * 2);
+  cx.stroke();
+  // the ants' little door
+  cx.fillStyle = "#2a1f14";
+  cx.beginPath();
+  cx.ellipse(sx, base - 3, 4, 3.5, 0, 0, Math.PI * 2);
+  cx.fill();
+}
+
+function drawAnts() {
+  const y = ledgeY() - 10;
+  cx.fillStyle = "#1a1410";
+  cx.strokeStyle = "#1a1410";
+  cx.lineWidth = 0.7;
+  for (const a of ants) {
+    if (a.inside) continue;
+    const d = a.dir;
+    cx.beginPath();
+    cx.arc(a.x - d * 2.6, y, 1.3, 0, Math.PI * 2);
+    cx.arc(a.x, y, 0.9, 0, Math.PI * 2);
+    cx.arc(a.x + d * 2.2, y - 0.3, 1.1, 0, Math.PI * 2);
+    cx.fill();
+    cx.beginPath();
+    for (let k = -1; k <= 1; k++) {
+      const lift = Math.sin(a.legT + k * 2) * 0.8;
+      cx.moveTo(a.x + k * 1.2, y);
+      cx.lineTo(a.x + k * 1.8 + lift, y + 2);
+    }
+    cx.stroke();
+  }
 }
 
 function drawLeaf() {
@@ -508,6 +633,12 @@ function windWord() {
   return "windy";
 }
 
+function antsOut() {
+  let n = 0;
+  for (const a of ants) if (!a.inside) n++;
+  return n;
+}
+
 function draw() {
   cx.fillStyle = "#1d2f2a";
   cx.fillRect(0, 0, W, H);
@@ -518,6 +649,9 @@ function draw() {
   cx.fillRect(W * 0.56, ledgeY(), W * 0.44, H);
   cx.fillStyle = "#3d5e45";
   cx.fillRect(0, ledgeY() - 8, W, 10);
+
+  drawStump();
+  drawAnts();
 
   // stones: dry is light grey, wet is dark and a bit shiny
   for (const s of stones) {
@@ -568,7 +702,7 @@ function draw() {
     cx.fillRect(p.x, p.y, 2, 2);
   }
 
-  countEl.textContent = "splashes: " + splashes + "   fish jumps: " + leaps + "   crab peeks: " + peeks + "   wind: " + windWord();
+  countEl.textContent = "splashes: " + splashes + "   fish jumps: " + leaps + "   crab peeks: " + peeks + "   ants out: " + antsOut() + "   wind: " + windWord();
 }
 
 function loop() {
@@ -581,6 +715,17 @@ loop();
 cv.addEventListener("pointerdown", function (e) {
   const px = e.clientX;
   const py = e.clientY;
+  // tap the stump: all the ants hurry home
+  const sx = stumpX();
+  if (Math.abs(px - sx) < 26 && py > stumpTop() - 8 && py < ledgeY() + 2) {
+    for (const a of ants) {
+      if (!a.inside) {
+        a.home = true;
+        a.fast = true;
+      }
+    }
+    return;
+  }
   // tap the crab: it runs home
   if (crab.out > 0.5 && crab.state !== "hide") {
     const cdx = px - crab.x;

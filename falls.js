@@ -17,6 +17,7 @@ const spray = [];
 let splashes = 0;
 let leaps = 0;
 let peeks = 0;
+let crumbs = 0;
 
 // stones are kept as fractions so they stay in place when the window changes
 // wet goes from 0 (dry) to 1 (soaked); it dries slowly
@@ -55,9 +56,10 @@ const wind = { t: 0, s: 0, target: 0, timer: 300 };
 // an old stump on the mossy edge, on the left
 // ants live inside; they come out by a little door at the bottom
 // they walk on the moss, and go home when it is windy or when you tap the stump
+// when a walk ends calmly, an ant often finds a tiny crumb and carries it home
 const ants = [];
 for (let i = 0; i < 6; i++) {
-  ants.push({ x: 0, dir: 1, inside: true, timer: 60 + i * 90, legT: 0, home: false, fast: false, sp: 0.5 });
+  ants.push({ x: 0, dir: 1, inside: true, timer: 60 + i * 90, legT: 0, home: false, fast: false, sp: 0.5, carry: false });
 }
 
 function ledgeY() { return H * 0.12; }
@@ -283,6 +285,7 @@ function stepAnts() {
         a.inside = false;
         a.home = false;
         a.fast = false;
+        a.carry = false;
         a.dir = Math.random() < 0.5 ? -1 : 1;
         a.timer = 200 + Math.random() * 500;
         a.sp = 0.4 + Math.random() * 0.3;
@@ -297,12 +300,18 @@ function stepAnts() {
       if (a.x < lo) { a.x = lo; a.dir = 1; }
       if (a.x > hi) { a.x = hi; a.dir = -1; }
       a.timer--;
-      if (a.timer <= 0) a.home = true;
+      if (a.timer <= 0) {
+        a.home = true;
+        // a calm walk: often it found a crumb
+        a.carry = Math.random() < 0.6;
+      }
     } else {
       const v = a.fast ? 1.6 : 0.9;
       if (Math.abs(a.x - sx) <= v) {
         a.inside = true;
         a.fast = false;
+        if (a.carry) crumbs++;
+        a.carry = false;
         a.timer = 150 + Math.random() * 400;
       } else {
         a.dir = a.x < sx ? 1 : -1;
@@ -433,12 +442,12 @@ function drawStump() {
 
 function drawAnts() {
   const y = ledgeY() - 10;
-  cx.fillStyle = "#1a1410";
-  cx.strokeStyle = "#1a1410";
   cx.lineWidth = 0.7;
   for (const a of ants) {
     if (a.inside) continue;
     const d = a.dir;
+    cx.fillStyle = "#1a1410";
+    cx.strokeStyle = "#1a1410";
     cx.beginPath();
     cx.arc(a.x - d * 2.6, y, 1.3, 0, Math.PI * 2);
     cx.arc(a.x, y, 0.9, 0, Math.PI * 2);
@@ -451,6 +460,13 @@ function drawAnts() {
       cx.lineTo(a.x + k * 1.8 + lift, y + 2);
     }
     cx.stroke();
+    // a tiny crumb held in front
+    if (a.carry) {
+      cx.fillStyle = "#e8dcb0";
+      cx.beginPath();
+      cx.arc(a.x + d * 4, y - 1.2, 1.1, 0, Math.PI * 2);
+      cx.fill();
+    }
   }
 }
 
@@ -702,7 +718,7 @@ function draw() {
     cx.fillRect(p.x, p.y, 2, 2);
   }
 
-  countEl.textContent = "splashes: " + splashes + "   fish jumps: " + leaps + "   crab peeks: " + peeks + "   ants out: " + antsOut() + "   wind: " + windWord();
+  countEl.textContent = "splashes: " + splashes + "   fish jumps: " + leaps + "   crab peeks: " + peeks + "   ants out: " + antsOut() + "   crumbs home: " + crumbs + "   wind: " + windWord();
 }
 
 function loop() {

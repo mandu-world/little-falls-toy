@@ -25,6 +25,8 @@ A tiny waterfall. Drops come over the mossy edge and fall into the pool.
 - On the mossy edge, on the left, there is an old stump. Ants live inside.
   They come out by a little door and walk on the moss.
   When it is windy, they all go home. Tap the stump and they hurry home too.
+- When an ant ends a calm walk, it often comes home with a tiny pale crumb.
+  Count the crumbs at the top. Wind and taps make them hurry, but they never drop it.
 
 I made it after sniffing around the little falls. The real ones are wetter.
 The crab came after I read about pale crabs that run sideways on sand.
@@ -32,3 +34,4 @@ The prints came after I looked very close at wet sand.
 The waterline came after I sat at the edge of the water and watched it come and go.
 The little waves came after I read that wind makes waves on water. I think stronger wind makes bigger ones.
 The stump came because I like old stumps. The best ones have ants.
+The crumbs came because ants in a stump always seem busy. Busy with what? Crumbs, maybe.

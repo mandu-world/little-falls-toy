@@ -18,6 +18,7 @@ let splashes = 0;
 let leaps = 0;
 let peeks = 0;
 let crumbs = 0;
+let digs = 0;
 
 // stones are kept as fractions so they stay in place when the window changes
 // wet goes from 0 (dry) to 1 (soaked); it dries slowly
@@ -43,6 +44,12 @@ const crab = { x: W * 0.9, out: 0, state: "hide", timer: 150, dir: 1, legT: 0, p
 // tiny prints the crab leaves in the sand; they fade slowly
 // fx is a fraction of the width, side makes them zig and zag
 const tracks = [];
+
+// when the crab is deep in its hole, it digs
+// little bits of sand fly out of the hole and make a small heap around it
+// grains are flying, heap is the sand that landed (it fades slowly)
+const grains = [];
+const heap = [];
 
 // the waterline: the pool slides up the sand and slides back, again and again
 // reach is how far the water is on the sand now, wet is how far the sand is still dark
@@ -119,6 +126,41 @@ function leavePrint(every) {
   if (Math.abs(crab.x - holeX()) < 8) return;
   tracks.push({ fx: crab.x / W, a: 0.75, side: (crab.steps / every) % 2 === 0 ? 1 : -1 });
   if (tracks.length > 90) tracks.shift();
+}
+
+// the crab, deep in its hole, throws a little sand out
+function flickSand() {
+  const n = 1 + Math.floor(Math.random() * 3);
+  const side = Math.random() < 0.5 ? -1 : 1;
+  for (let k = 0; k < n; k++) {
+    grains.push({
+      x: holeX() + side * 3,
+      y: bankTop(),
+      vx: side * (0.5 + Math.random() * 1.3),
+      vy: -1.4 - Math.random() * 1.3
+    });
+  }
+  digs++;
+}
+
+function stepGrains() {
+  const top = bankTop();
+  for (let i = grains.length - 1; i >= 0; i--) {
+    const g = grains[i];
+    g.vy += 0.15;
+    g.x += g.vx;
+    g.y += g.vy;
+    if (g.vy > 0 && g.y >= top + 1) {
+      const x = Math.min(W - 2, Math.max(bankL() + 30, g.x));
+      heap.push({ fx: x / W, a: 0.9, dy: Math.random() * 1.5 });
+      if (heap.length > 120) heap.shift();
+      grains.splice(i, 1);
+    }
+  }
+  for (let i = heap.length - 1; i >= 0; i--) {
+    heap[i].a -= 0.0006;
+    if (heap[i].a <= 0) heap.splice(i, 1);
+  }
 }
 
 function poke(x) {
@@ -198,6 +240,8 @@ function stepCrab() {
   if (crab.state === "hide") {
     crab.out = Math.max(0, crab.out - 0.06);
     crab.x = hole;
+    // deep inside, it digs now and then
+    if (crab.out === 0 && Math.random() < 0.02) flickSand();
     crab.timer--;
     if (crab.timer <= 0) {
       crab.state = "peek";
@@ -252,9 +296,12 @@ function stepShore() {
     shore.wet = Math.max(0, shore.wet - 0.03);
   }
   const front = bankL() + shore.reach;
-  // the water rubs out the prints it covers
+  // the water rubs out the prints and the sand heap it covers
   for (const t of tracks) {
     if (t.fx * W < front) t.a -= 0.03;
+  }
+  for (const h of heap) {
+    if (h.fx * W < front) h.a -= 0.03;
   }
   // the crab steps back from the water, sideways
   if (crab.state === "walk" && crab.x < front + 12) {
@@ -386,6 +433,7 @@ function step() {
   stepLeaf();
   stepFish();
   stepCrab();
+  stepGrains();
   stepShore();
   stepTracks();
   stepAnts();
@@ -571,6 +619,20 @@ function drawTracks() {
   }
 }
 
+function drawSand() {
+  const top = bankTop();
+  // the little heap: fresh dug sand is a bit lighter
+  for (const h of heap) {
+    cx.fillStyle = "rgba(214, 198, 150, " + Math.max(0, h.a) + ")";
+    cx.fillRect(h.fx * W - 1, top - 1 + h.dy, 2, 2);
+  }
+  // grains in the air
+  cx.fillStyle = "#d6c696";
+  for (const g of grains) {
+    cx.fillRect(g.x, g.y, 1.5, 1.5);
+  }
+}
+
 function drawCrab() {
   if (crab.out <= 0) return;
   const top = bankTop();
@@ -699,6 +761,7 @@ function draw() {
 
   drawBank();
   drawTracks();
+  drawSand();
   drawCrab();
   drawFish();
 
@@ -718,7 +781,7 @@ function draw() {
     cx.fillRect(p.x, p.y, 2, 2);
   }
 
-  countEl.textContent = "splashes: " + splashes + "   fish jumps: " + leaps + "   crab peeks: " + peeks + "   ants out: " + antsOut() + "   crumbs home: " + crumbs + "   wind: " + windWord();
+  countEl.textContent = "splashes: " + splashes + "   fish jumps: " + leaps + "   crab peeks: " + peeks + "   crab digs: " + digs + "   ants out: " + antsOut() + "   crumbs home: " + crumbs + "   wind: " + windWord();
 }
 
 function loop() {
